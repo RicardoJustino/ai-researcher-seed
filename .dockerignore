@@ -1,0 +1,13 @@
+# Contexto de build do Docker = raiz do monorepo. O `COPY . .` do estágio `pruner`
+# só precisa do código-fonte; dependências e saídas de build são refeitas dentro da imagem.
+**/node_modules
+**/dist
+.turbo
+.angular
+.git
+.agents
+
+# Nunca entra na imagem: credenciais locais.
+.env
+.env.*
+!.env.example
