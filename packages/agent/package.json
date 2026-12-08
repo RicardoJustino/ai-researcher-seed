@@ -8,6 +8,7 @@
     "test": "vitest run",
     "lint": "eslint src",
     "db:generate": "drizzle-kit generate",
+    "db:migrate": "node --env-file=../../.env node_modules/drizzle-kit/bin.cjs migrate",
     "seed": "tsx --env-file=../../.env src/seed/run.ts"
   },
   "dependencies": {
