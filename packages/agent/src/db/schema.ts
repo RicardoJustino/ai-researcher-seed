@@ -1,4 +1,13 @@
-import { bigint, index, pgTable, serial, text, timestamp, uniqueIndex, vector } from 'drizzle-orm/pg-core';
+import {
+  bigint,
+  index,
+  pgTable,
+  serial,
+  text,
+  timestamp,
+  uniqueIndex,
+  vector,
+} from 'drizzle-orm/pg-core';
 
 /** Um documento = um trimestre de uma empresa (ver DocumentoFinal em @hero/corpus). Valores em reais. */
 export const documentos = pgTable(
