@@ -17,3 +17,7 @@ minimumReleaseAgeExclude:
   - turbo@2.10.9
   - tsx@4.23.11
   - '@types/pg@8.21.0'
+  - '@langchain/core@1.5.3'
+  - '@langchain/google-common@2.3.9'
+  - '@langchain/google-gauth@2.3.9'
+  - '@langchain/google-vertexai@2.3.9'
