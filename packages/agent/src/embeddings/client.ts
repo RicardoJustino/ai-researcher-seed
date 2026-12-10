@@ -9,6 +9,7 @@ export const EMBEDDING_DIMENSIONS = 768;
  */
 export interface ClienteEmbeddings {
   embedDocuments(textos: string[]): Promise<number[][]>;
+  embedQuery(texto: string): Promise<number[]>;
 }
 
 /** Cria o cliente real, que chama a Vertex AI. Única função que depende de rede/credenciais. */
