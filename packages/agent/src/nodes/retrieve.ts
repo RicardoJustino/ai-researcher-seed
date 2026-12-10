@@ -1,0 +1,31 @@
+import type { ClienteEmbeddings } from '../embeddings/client.js';
+import {
+  TOP_K_PADRAO,
+  type BuscarSimilares,
+  type DocumentoRecuperado,
+} from '../db/retrieve-similar.js';
+
+export interface RetrieveDeps {
+  embeddings: Pick<ClienteEmbeddings, 'embedQuery'>;
+  buscarSimilares: BuscarSimilares;
+  /** Quantidade de documentos recuperados. Default: 5. */
+  topK?: number;
+}
+
+export interface RetrieveEstado {
+  pergunta: string;
+}
+
+export interface RetrieveAtualizacao {
+  documentos: DocumentoRecuperado[];
+}
+
+/** Factory do nó `retrieve`: sem imports globais de rede/banco, tudo chega por parâmetro. */
+export function criarRetrieve({ embeddings, buscarSimilares, topK = TOP_K_PADRAO }: RetrieveDeps) {
+  return async function retrieve(estado: RetrieveEstado): Promise<RetrieveAtualizacao> {
+    const pergunta = estado.pergunta.trim();
+    if (!pergunta) throw new Error('retrieve: a pergunta está vazia');
+    const vetor = await embeddings.embedQuery(pergunta);
+    return { documentos: await buscarSimilares(vetor, topK) };
+  };
+}
