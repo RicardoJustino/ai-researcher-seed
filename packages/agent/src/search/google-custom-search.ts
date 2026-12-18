@@ -1,3 +1,4 @@
+import { TIMEOUT_BUSCA_MS } from './timeout.js';
 import type { SearchProvider, SearchResult } from './types.js';
 
 interface GoogleResponse {
@@ -8,7 +9,9 @@ export function makeGoogleCustomSearchProvider(apiKey: string, cx: string): Sear
   return {
     async search(query: string): Promise<SearchResult[]> {
       const params = new URLSearchParams({ key: apiKey, cx, q: query });
-      const res = await fetch(`https://www.googleapis.com/customsearch/v1?${params}`);
+      const res = await fetch(`https://www.googleapis.com/customsearch/v1?${params}`, {
+        signal: AbortSignal.timeout(TIMEOUT_BUSCA_MS),
+      });
       if (!res.ok) {
         throw new Error(`Google Custom Search falhou: HTTP ${res.status}`);
       }

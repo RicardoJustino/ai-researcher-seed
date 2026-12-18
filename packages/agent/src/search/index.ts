@@ -1,9 +1,11 @@
 import { makeGoogleCustomSearchProvider } from './google-custom-search.js';
 import { makeSerperProvider } from './serper.js';
+import { comResiliencia, type OpcoesResiliencia } from './resilience.js';
 import type { SearchProvider } from './types.js';
 
 export type { SearchProvider, SearchResult } from './types.js';
 export { makeSerperProvider } from './serper.js';
+export { comResiliencia, CircuitoAbertoError, type OpcoesResiliencia } from './resilience.js';
 export { makeGoogleCustomSearchProvider } from './google-custom-search.js';
 
 function exigir(env: NodeJS.ProcessEnv, nome: string, provider: string): string {
@@ -14,7 +16,15 @@ function exigir(env: NodeJS.ProcessEnv, nome: string, provider: string): string 
   return valor;
 }
 
-export function criarSearchProvider(env: NodeJS.ProcessEnv = process.env): SearchProvider {
+/** Serper e Google saem sempre envolvidos por retry + circuit breaker. */
+export function criarSearchProvider(
+  env: NodeJS.ProcessEnv = process.env,
+  resiliencia: OpcoesResiliencia = {},
+): SearchProvider {
+  return comResiliencia(criarProviderBruto(env), resiliencia);
+}
+
+function criarProviderBruto(env: NodeJS.ProcessEnv): SearchProvider {
   const provider = env.SEARCH_PROVIDER?.trim() || 'serper';
   switch (provider) {
     case 'serper':
