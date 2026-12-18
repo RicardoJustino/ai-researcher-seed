@@ -1,3 +1,4 @@
+import { TIMEOUT_BUSCA_MS } from './timeout.js';
 import type { SearchProvider, SearchResult } from './types.js';
 
 interface SerperResponse {
@@ -11,6 +12,7 @@ export function makeSerperProvider(apiKey: string): SearchProvider {
         method: 'POST',
         headers: { 'X-API-KEY': apiKey, 'Content-Type': 'application/json' },
         body: JSON.stringify({ q: query }),
+        signal: AbortSignal.timeout(TIMEOUT_BUSCA_MS),
       });
       if (!res.ok) {
         throw new Error(`Serper falhou: HTTP ${res.status}`);

@@ -96,3 +96,43 @@ describe('criarSearchProvider', () => {
     expect(() => criarSearchProvider({ SEARCH_PROVIDER: 'bing' })).toThrow('desconhecido');
   });
 });
+
+describe('timeout de 10 s nos providers', () => {
+  it('Serper e Google passam um AbortSignal ao fetch', async () => {
+    const fetchFake = vi.fn().mockImplementation(async () => jsonResponse({}));
+    vi.stubGlobal('fetch', fetchFake);
+    await makeSerperProvider('k').search('x');
+    await makeGoogleCustomSearchProvider('k', 'c').search('x');
+    for (const [, init] of fetchFake.mock.calls) {
+      expect(init.signal).toBeInstanceOf(AbortSignal);
+    }
+  });
+
+  it('o timeout é de 10 segundos', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn().mockImplementation(async () => jsonResponse({})),
+    );
+    const espiao = vi.spyOn(AbortSignal, 'timeout');
+    await makeSerperProvider('k').search('x');
+    await makeGoogleCustomSearchProvider('k', 'c').search('x');
+    expect(espiao.mock.calls).toEqual([[10_000], [10_000]]);
+    espiao.mockRestore();
+  });
+});
+
+describe('criarSearchProvider aplica resiliência', () => {
+  it('tenta de novo quando o Serper falha e abre o circuito depois de falhas seguidas', async () => {
+    const fetchFake = vi.fn().mockResolvedValue(jsonResponse({}, 503));
+    vi.stubGlobal('fetch', fetchFake);
+    const provider = criarSearchProvider(
+      { SERPER_API_KEY: 'k' },
+      { tentativas: 2, limiarFalhas: 2, dormir: async () => {} },
+    );
+    await expect(provider.search('q')).rejects.toThrow('503');
+    await expect(provider.search('q')).rejects.toThrow('503');
+    expect(fetchFake).toHaveBeenCalledTimes(4);
+    await expect(provider.search('q')).rejects.toThrow('Circuito aberto');
+    expect(fetchFake).toHaveBeenCalledTimes(4);
+  });
+});
