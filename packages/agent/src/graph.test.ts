@@ -14,6 +14,7 @@ const suficiente: GradeResultado = { sufficient: true, missingAspects: [] };
 function montar(
   respostasGrade: GradeResultado[],
   textoAnswer = 'A receita foi de R$ 120 bilhões.',
+  searchProvider: GraphDeps['searchProvider'] = { search: vi.fn(async () => []) },
 ) {
   let chamadas = 0;
   const documento = {
@@ -37,7 +38,7 @@ function montar(
       }),
     } as unknown as GraphDeps['llmGrade'],
     llmAnswer: { invoke: async () => ({ content: textoAnswer }) },
-    searchProvider: { search: vi.fn(async () => []) },
+    searchProvider,
     inserir: async () => {},
   };
   return buildGraph(deps);
@@ -85,5 +86,27 @@ describe('grafo', () => {
     expect(contemRecomendacao(final.finalAnswer)).toBe(false);
     expect(final.finalAnswer).toContain('Não posso recomendar');
     expect(final.finalAnswer).toContain('PETR4, 2024T1, data-base 31/03/2024');
+  });
+
+  it('com o SearchProvider sempre falhando, não derruba o grafo e termina em answer com resposta real', async () => {
+    const search = vi.fn(async () => {
+      throw new Error('Serper fora do ar');
+    });
+    const app = montar([insuficiente], 'A receita da PETR4 no 1T24 foi de R$ 120 bilhões.', {
+      search,
+    });
+
+    const visitados: string[] = [];
+    let final: Record<string, unknown> = {};
+    for await (const atualizacao of await app.stream({ question: 'Por que o lucro caiu?' })) {
+      visitados.push(...Object.keys(atualizacao));
+      final = { ...final, ...Object.values(atualizacao)[0] };
+    }
+
+    expect(search).toHaveBeenCalled();
+    // webSearch roda, não rende nada, e o loop é cortado pelo guard de iteração.
+    expect(visitados).toEqual(['retrieve', 'grade', 'webSearch', 'retrieve', 'grade', 'answer']);
+    expect(visitados.filter((no) => no === 'grade')).toHaveLength(MAX_ITERATIONS);
+    expect(final.finalAnswer).toContain('R$ 120 bilhões');
   });
 });

@@ -83,7 +83,15 @@ export function criarWebSearch({
 
     const urlsVistas = new Set<string>();
     for (const query of montarQueries(question, estado.missingAspects)) {
-      const resultados = (await searchProvider.search(query)).slice(0, RESULTADOS_POR_QUERY);
+      let resultados: SearchResult[];
+      try {
+        resultados = (await searchProvider.search(query)).slice(0, RESULTADOS_POR_QUERY);
+      } catch {
+        // Serper fora do ar ou circuito aberto: esta query rende nada, segue para a próxima.
+        // Se nenhuma render, o grafo volta ao retrieve de mãos vazias e o guard de iteração
+        // corta o loop; o answer então avisa que o contexto pode estar incompleto.
+        continue;
+      }
       for (const resultado of resultados) {
         // Mesma página achada por duas queries: não paga embedding duas vezes.
         if (urlsVistas.has(resultado.url)) continue;
